@@ -411,11 +411,13 @@ namespace OcbMicroSplat
         {
             if (texture == null) return;
             // Check for valid formats (might support multiple, but this is the one we want)
+            if (texture.format == UnityEngine.TextureFormat.ARGB32) return;
             if (texture.format == UnityEngine.TextureFormat.RGBA32) return;
+            if (texture.format == UnityEngine.TextureFormat.RGB24) return;
             // Show an error/warning in this case
             GUIStyle errorStyle = new GUIStyle(GUI.skin.box);
             errorStyle.normal.textColor = Color.red;
-            GUILayout.Box("Bad format", errorStyle);
+            GUILayout.Box("Not in RGB Format", errorStyle);
         }
 
         // Make sure texture is a normal texture
