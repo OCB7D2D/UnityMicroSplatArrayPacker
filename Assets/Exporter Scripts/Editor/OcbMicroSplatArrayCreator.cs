@@ -78,6 +78,7 @@ namespace OcbMicroSplat
             EditorUtility.CompressTexture(tmp, TextureFormat.DXT5, 100);
             for (int m = 0; m < tmp.mipmapCount; m++)
                 Graphics.CopyTexture(tmp, 0, m, dst, i, m);
+            Object.DestroyImmediate(tmp);
         }
 
         public static void CopyTextureNormal(OcbMicroSplatArrayEntry cfg, Texture2DArray dst, int i)
@@ -108,6 +109,7 @@ namespace OcbMicroSplat
             EditorUtility.CompressTexture(tmp, TextureFormat.DXT5, 100);
             for (int m = 0; m < cfg.Normal.mipmapCount; m++)
                 Graphics.CopyTexture(tmp, 0, m, dst, i, m);
+            Object.DestroyImmediate(tmp);
         }
 
         public static void CopyTextureSHAO(OcbMicroSplatArrayEntry cfg,
@@ -145,6 +147,7 @@ namespace OcbMicroSplat
             EditorUtility.CompressTexture(tmp, TextureFormat.DXT5, 100);
             for (int m = 0; m < tmp.mipmapCount; m++)
                 Graphics.CopyTexture(tmp, 0, m, dst, i, m);
+            Object.DestroyImmediate(tmp);
         }
 
         public static int GetDimSize(int index)
@@ -320,6 +323,7 @@ namespace OcbMicroSplat
                 array.name = existing.name;
 
                 EditorUtility.CopySerialized(array, existing);
+                Object.DestroyImmediate(array);
             }
             else
             //#endif
