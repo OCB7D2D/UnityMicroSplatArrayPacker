@@ -11,6 +11,7 @@ namespace OcbMicroSplat
 
     [ExecuteInEditMode]
     [CustomEditor(typeof(OcbMicroSplatArray))]
+    [CanEditMultipleObjects]
     public class OcbMicroSplatArrayEditor : Editor
     {
 
@@ -62,6 +63,12 @@ namespace OcbMicroSplat
 
         public override void OnInspectorGUI()
         {
+            if (targets.Length > 1)
+            {
+                DrawMultipleAssetsInspector();
+                return;
+            }
+
             base.OnInspectorGUI();
 
             clears.Clear();
@@ -266,6 +273,74 @@ namespace OcbMicroSplat
                 OcbMicroSplatArrayCreator.CreateTextureArrays(script, path);
             }
 
+        }
+
+        private void DrawMultipleAssetsInspector()
+        {
+            var arrays = targets.Cast<OcbMicroSplatArray>().ToArray();
+            var invalid = arrays.Where(array => !CanGenerate(array)).ToArray();
+
+            EditorGUILayout.HelpBox(
+                $"Generate texture arrays for {arrays.Length} selected assets.",
+                MessageType.Info);
+
+            if (invalid.Length > 0)
+            {
+                var names = string.Join(", ", invalid.Take(5).Select(
+                    array => array != null ? array.name : "<missing asset>"));
+                if (invalid.Length > 5) names += ", ...";
+                EditorGUILayout.HelpBox(
+                    $"Cannot generate {invalid.Length} assets: {names}. " +
+                    "Each asset needs a saved path, a matching entry count, and " +
+                    "at least one texture entry with a saved albedo for every entry.",
+                    MessageType.Warning);
+            }
+
+            using (new EditorGUI.DisabledScope(invalid.Length > 0))
+            {
+                if (GUILayout.Button("Generate All Texture2D Arrays", GUILayout.Height(24)))
+                    GenerateMultipleArrays(arrays.Select(AssetDatabase.GetAssetPath).ToArray());
+            }
+        }
+
+        private static bool CanGenerate(OcbMicroSplatArray array)
+        {
+            return array != null
+                && !string.IsNullOrEmpty(AssetDatabase.GetAssetPath(array))
+                && array.Textures != null
+                && array.Textures.Length > 0
+                && array.Textures.Length == array.Size
+                && array.Textures.All(texture => texture != null
+                    && texture.Albedo != null
+                    && !string.IsNullOrEmpty(AssetDatabase.GetAssetPath(texture.Albedo)));
+        }
+
+        private static void GenerateMultipleArrays(string[] paths)
+        {
+            try
+            {
+                for (int i = 0; i < paths.Length; i++)
+                {
+                    if (EditorUtility.DisplayCancelableProgressBar(
+                        "Generate Texture2D Arrays", paths[i], (float)i / paths.Length))
+                    {
+                        Debug.LogWarning($"Texture array generation cancelled after {i} of {paths.Length} assets.");
+                        return;
+                    }
+
+                    var array = AssetDatabase.LoadAssetAtPath<OcbMicroSplatArray>(paths[i]);
+                    if (!CanGenerate(array))
+                        throw new InvalidOperationException($"Cannot generate texture arrays for {paths[i]}.");
+
+                    OcbMicroSplatArrayCreator.CreateTextureArrays(array, paths[i].Replace("\\", "/"));
+                }
+
+                Debug.Log($"Generated texture arrays for {paths.Length} assets.");
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
         }
 
         // Recognized path tails for different textures
